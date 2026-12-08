@@ -117,9 +117,13 @@ class NativeControls:
                 option=QStyleOptionFrame();option.initFrom(entry)
                 option.lineWidth=entry.style().pixelMetric(QStyle.PM_DefaultFrameWidth,option,entry)
                 kind=QStyle.CT_LineEdit
+            elif g.kind == 'combo':
+                # WIDTH describes the text field. Reserve one drop-down arrow beside it.
+                width = size.width() + entry.style().pixelMetric(QStyle.PM_ScrollBarExtent, None, entry)
             else:
                 option=QStyleOptionComboBox();entry.initStyleOption(option);kind=QStyle.CT_ComboBox
-            width=entry.style().sizeFromContents(kind,option,size,entry).width()
+            if g.kind != 'combo':
+                width=entry.style().sizeFromContents(kind,option,size,entry).width()
             if g.label:
                 tag=widget.layout().itemAt(0).widget()
                 tag_width=tag.minimumWidth() if g.kind=='combo' and g.combo_tagwid else tag.sizeHint().width()
@@ -156,7 +160,13 @@ class NativeControls:
                 if sizes:entry.setIconSize(QSize(max(size.width() for size in sizes),max(size.height() for size in sizes)))
             else:entry.addItems(g.items)
             index=self.choice_index(g)
-            entry.setCurrentIndex(0 if not g.initial and g.items else index if 0<=index<len(g.items) else -1)
+            if g.display_mode == 'TEXT' and uses_pairs(g) and not g.option_width_explicit and not g.initial:
+                entry.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+                entry.setMinimumContentsLength(0)
+                entry.view().setMinimumWidth(max((entry.fontMetrics().horizontalAdvance(item) for item in g.items), default=0) + 16)
+            if g.display_mode == 'PIXMAP' and not g.initial and g.items:
+                index = 0
+            entry.setCurrentIndex(index if 0 <= index < len(g.items) else -1)
             if scroll is not None:entry.setMaxVisibleItems(scroll)
         else:
             entry=self.style_widget(QLineEdit(g.initial,box));entry.setReadOnly(True)
