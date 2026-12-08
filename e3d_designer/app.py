@@ -572,8 +572,8 @@ class Scene(QGraphicsScene):
         painter.fillRect(body,QColor(FORM_BACKGROUND))
         if not self.grid_visible:
             return
-        pen = QPen(QColor('#c3ceda'))
-        pen.setWidthF(1.25)
+        pen = QPen(QColor('#dce2e8'))
+        pen.setWidthF(1.0)
         pen.setCosmetic(True)
         painter.save()
         painter.setClipRect(QRectF(0, 0, form.width * SX, form.height * SY))
@@ -775,6 +775,7 @@ class Window(QMainWindow):
         drag_row.addWidget(self.display_font_button)
         from .editor_chrome import style_canvas_controls
         style_canvas_controls(drag_controls, (
+            (self.grid_button, 'grid'),
             (self.zoom_out_button, None), (self.zoom_in_button, None),
             (self.zoom_reset_button, None), (self.pan_center_button, 'center'),
             (self.bulk_edit_button, 'list'), (self.display_font_button, 'paragraph'),
