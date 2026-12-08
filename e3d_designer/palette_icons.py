@@ -36,6 +36,11 @@ def palette_icon(kind):
     elif kind=='more':
         p.setBrush(QColor('#3566a8'))
         for x in (5,12,19):p.drawEllipse(QRectF(x,12,4,4))
+    elif kind=='grid':
+        p.drawRect(QRectF(4,4,20,20))
+        for offset in (11,17):
+            p.drawLine(offset,4,offset,24)
+            p.drawLine(4,offset,24,offset)
     elif kind=='center':
         p.drawEllipse(QRectF(8,8,12,12))
         p.drawLine(14,3,14,10);p.drawLine(14,18,14,25)
