@@ -572,9 +572,17 @@ class Scene(QGraphicsScene):
         painter.fillRect(body,QColor(FORM_BACKGROUND))
         if not self.grid_visible:
             return
-        painter.setPen(QPen(QColor('#d9e2ec'), 1))
-        for x in range(0,int(form.width*SX),SX):
-            for y in range(0,int(form.height*SY),SY):painter.drawPoint(x,y)
+        pen = QPen(QColor('#c3ceda'))
+        pen.setWidthF(1.25)
+        pen.setCosmetic(True)
+        painter.save()
+        painter.setClipRect(QRectF(0, 0, form.width * SX, form.height * SY))
+        painter.setPen(pen)
+        for x in range(0, int(form.width * SX), SX):
+            painter.drawLine(x, 0, x, int(form.height * SY))
+        for y in range(0, int(form.height * SY), SY):
+            painter.drawLine(0, y, int(form.width * SX), y)
+        painter.restore()
 
 
 class Window(QMainWindow):
