@@ -222,7 +222,7 @@ class Item(QGraphicsObject):
 
     def refresh_appearance(self):
         self._control_pixmap=None
-        if self.appearance and self.gadget.kind in ('button','option','combo','text','paragraph','toggle','rtoggle') and self.gadget.display_mode=='TEXT' and not self.hidden_in_preview():
+        if self.appearance and self.gadget.kind in ('button','option','combo','text','paragraph','toggle','rtoggle','selector') and self.gadget.display_mode=='TEXT' and not self.hidden_in_preview():
             try:self._control_pixmap=self.appearance.snapshot(self.gadget,self._width*SX,self._height*SY,self.image_directories)
             except (ValueError,OverflowError):pass
 
