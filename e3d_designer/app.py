@@ -559,11 +559,19 @@ class TableCell(QLineEdit):
 
 
 class Scene(QGraphicsScene):
+    grid_visible = True
+
+    def set_grid_visible(self, visible):
+        self.grid_visible = visible
+        self.invalidate(self.sceneRect(), QGraphicsScene.BackgroundLayer)
+
     def drawBackground(self, painter, rect):
         painter.fillRect(rect,QColor('#e8edf3'))
         form=self.parent().form
         body=self.parent().form_item.frame_rect() if hasattr(self.parent(),'form_item') else QRectF(0,0,form.width*SX,form.height*SY)
         painter.fillRect(body,QColor(FORM_BACKGROUND))
+        if not self.grid_visible:
+            return
         painter.setPen(QPen(QColor('#d9e2ec'), 1))
         for x in range(0,int(form.width*SX),SX):
             for y in range(0,int(form.height*SY),SY):painter.drawPoint(x,y)
@@ -725,6 +733,12 @@ class Window(QMainWindow):
         self.drag_step_combo.currentIndexChanged.connect(self.pick_drag_step)
         self.drag_step_spin.valueChanged.connect(self.sync_drag_step)
         drag_row.addWidget(self.drag_step_combo);drag_row.addWidget(self.drag_step_spin)
+        self.grid_button = QPushButton('グリッド')
+        self.grid_button.setCheckable(True)
+        self.grid_button.setChecked(True)
+        self.grid_button.setToolTip('キャンバスのグリッドを表示／非表示')
+        self.grid_button.toggled.connect(self.scene.set_grid_visible)
+        drag_row.addWidget(self.grid_button)
         self.zoom_out_button=QPushButton('−');self.zoom_in_button=QPushButton('+')
         self.zoom_out_button.setToolTip('表示を縮小（Ctrl＋ホイールでも操作できます）')
         self.zoom_in_button.setToolTip('表示を拡大（Ctrl＋ホイールでも操作できます）')
