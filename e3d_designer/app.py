@@ -992,6 +992,7 @@ class Window(QMainWindow):
         self.edit_method_button=QPushButton('処理コードを編集 →')
         self.edit_method_button.clicked.connect(self.show_method_editor)
         self.prop_layout.current='動作';self.prop_layout.addRow(self.edit_method_button)
+        self.prop_layout.addRow(self.reference_button(self.fields['command']))
         self.selector_method_button=QPushButton('DBセレクタのメソッドを簡単作成…')
         self.selector_method_button.clicked.connect(self.create_selector_methods)
         self.prop_layout.addRow(self.selector_method_button)
@@ -1043,6 +1044,7 @@ class Window(QMainWindow):
                 ([QLabel('選択部品のメソッド処理'),self.method_target],self.body)):
             panel=QWidget();layout=QVBoxLayout(panel);layout.setContentsMargins(0,0,0,0)
             for label in labels:label.setWordWrap(True);layout.addWidget(label)
+            layout.addWidget(self.reference_button(editor))
             layout.addWidget(editor,1);self.method_splitter.addWidget(panel)
         self.method_splitter.setSizes([200,200,260]);rl.addWidget(self.method_splitter,1)
         right.setMinimumWidth(360)
@@ -1077,6 +1079,34 @@ class Window(QMainWindow):
         elif step=='action':
             self.inspector_tabs.setCurrentIndex(0)
             if self.props.isTabEnabled(3):self.props.setCurrentIndex(3)
+
+    def reference_button(self, editor):
+        button = QPushButton('部品参照を挿入…')
+        button.clicked.connect(lambda: self.insert_reference(editor))
+        return button
+
+    def insert_reference(self, editor):
+        from .names import actual_name
+        if not editor.isEnabled() or editor.isReadOnly():
+            self.statusBar().showMessage('この入力欄では編集できません。')
+            return
+        prefix = '!!' + self.form.name if editor is self.after_show else '!this'
+        choices = []
+        for gadget in self.form.gadgets:
+            member = prefix + '.' + actual_name(gadget)
+            if gadget.kind in ('text', 'toggle', 'rtoggle', 'option', 'list', 'combo', 'slider', 'selector'):
+                choices.append(member + '.val')
+            choices.append(member)
+        if not choices:
+            self.statusBar().showMessage('参照する部品を追加してください。')
+            return
+        reference, accepted = QInputDialog.getItem(self, '部品参照', '挿入する参照', choices, 0, False)
+        if accepted:
+            editor.setFocus()
+            if isinstance(editor, QLineEdit):
+                editor.insert(reference)
+            else:
+                editor.insertPlainText(reference)
 
     def show_method_editor(self):
         if self.selected is None:return
@@ -2205,7 +2235,7 @@ class Window(QMainWindow):
                 if isinstance(w, QDoubleSpinBox): self.load_number(w,value)
                 elif key == 'action_mode': w.setCurrentIndex(w.findData(value))
                 elif isinstance(w, QComboBox): w.setCurrentText(value)
-                else: w.setText(value)
+                elif w.text() != value: w.setText(value)
             # Do not reset typing cursor in multi-line editors on every keystroke.
             if rebuild and self.choices.toPlainText() != '\n'.join(g.items): self.choices.setPlainText('\n'.join(g.items))
             if rebuild and self.choice_commands.toPlainText() != '\n'.join(g.item_commands): self.choice_commands.setPlainText('\n'.join(g.item_commands))
@@ -2492,10 +2522,13 @@ class Window(QMainWindow):
                 if isinstance(w, QDoubleSpinBox): self.load_number(w,v)
                 elif key == 'action_mode': w.setCurrentIndex(w.findData(v))
                 elif isinstance(w, QComboBox): w.setCurrentText(v)
-                else: w.setText(v)
+                elif w.text() != v: w.setText(v)
             from .callbacks import callback_body
-            self.choices.setPlainText('\n'.join(g.items)); self.body.setPlainText(callback_body(self.form,g))
-            self.choice_commands.setPlainText('\n'.join(g.item_commands)); self.choice_commands.setEnabled(g.kind == 'option')
+            if self.choices.toPlainText() != '\n'.join(g.items): self.choices.setPlainText('\n'.join(g.items))
+            body = callback_body(self.form,g)
+            if self.body.toPlainText() != body: self.body.setPlainText(body)
+            if self.choice_commands.toPlainText() != '\n'.join(g.item_commands): self.choice_commands.setPlainText('\n'.join(g.item_commands))
+            self.choice_commands.setEnabled(g.kind == 'option')
             self.fields['value_type'].setEnabled(g.kind == 'text'); self.fields['initial'].setEnabled(g.kind in ('text','paragraph','toggle','rtoggle','option','combo','list') and not (g.kind == 'paragraph' and g.display_mode == 'PIXMAP'))
             self.choices.setEnabled(g.kind in ('option', 'list', 'combo'))
             self.fields['label'].setEnabled(g.kind != 'line'); self.fields['orientation'].setEnabled(g.kind == 'line'); self.fields['frame_style'].setEnabled(g.kind == 'frame'); self.fields['callback'].setEnabled(g.kind not in ('paragraph', 'line', 'frame', 'option')); self.fields['command'].setEnabled(g.kind in ('toggle', 'text', 'button')); self.fields['background'].setEnabled(g.kind in ('paragraph', 'button', 'list')); self.body.setEnabled(bool(g.callback))
