@@ -3,7 +3,7 @@ import math
 
 from PySide6.QtCore import Qt,QItemSelectionModel,QSize,QPoint,QRectF
 from PySide6.QtGui import QColor,QPalette,QPixmap,QIcon,QFont,QImageReader,QFontDatabase,QPainter,QRegion
-from PySide6.QtWidgets import (QApplication,QHBoxLayout,QWidget,
+from PySide6.QtWidgets import (QApplication,QHBoxLayout,QVBoxLayout,QLayout,QWidget,
     QLabel,QPushButton,QCheckBox,QRadioButton,QComboBox,QLineEdit,QGroupBox,QTabWidget,
     QFrame,QSlider,QListWidget,QTableWidget,QTableWidgetItem,QPlainTextEdit,
     QAbstractItemView,QStyleFactory,QStyle,QStyleOptionButton,QStyleOptionComboBox,QStyleOptionFrame,QProxyStyle)
@@ -191,7 +191,23 @@ class NativeControls:
             widget.setSelectionBehavior(QAbstractItemView.SelectRows)
             widget.setSelectionMode(QAbstractItemView.ExtendedSelection if g.selection_mode in ('MULTIPLE','MULTI') else QAbstractItemView.SingleSelection)
             self.select_rows(widget,g)
-        elif g.kind in ('list','selector'):
+        elif g.kind == 'selector':
+            box = self.style_widget(QWidget(parent))
+            layout = QVBoxLayout(box)
+            layout.setSizeConstraint(QLayout.SetNoConstraint)
+            layout.setContentsMargins(0, 0, 0, 0)
+            layout.setSpacing(0)
+            if g.label:
+                label = self.style_widget(QLabel(g.label, box))
+                label.setTextFormat(Qt.PlainText)
+                layout.addWidget(label)
+            box.entry = self.style_widget(QListWidget(box))
+            box.entry.addItems(g.items)
+            box.entry.setSelectionMode(QAbstractItemView.ExtendedSelection if g.selection_mode in ('MULTIPLE','MULTI') else QAbstractItemView.SingleSelection)
+            self.select_rows(box.entry, g)
+            layout.addWidget(box.entry, 1)
+            return box
+        elif g.kind == 'list':
             widget=QListWidget(parent);widget.addItems(g.items)
             widget.setSelectionMode(QAbstractItemView.ExtendedSelection if g.selection_mode in ('MULTIPLE','MULTI') else QAbstractItemView.SingleSelection)
             self.select_rows(widget,g)
@@ -225,6 +241,8 @@ class EditorAppearance(QWidget,NativeControls):
     def snapshot(self,g,width,height,directories=()):
         self.directories=directories
         widget=self.build_gadget(g,self)
+        if g.kind == 'selector' and not g.items:
+            widget.entry.addItems(['DATABASE ' + g.database, '(E3D で取得)'])
         try:
             widget.ensurePolished()
             width=self.control_width(g,widget,width,height)
